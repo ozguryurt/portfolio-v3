@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SplitText } from "gsap/SplitText";
@@ -23,10 +23,17 @@ export function useScrollEffects(
   const { language, restoreScroll } = useSite();
   const lenisRef = useRef<Lenis | null>(null);
   const initialAnchorHandled = useRef(false);
+  const wasLocked = useRef(false);
+  const [fontsReady, setFontsReady] = useState(false);
+  useEffect(() => {
+    let disposed = false;
+    document.fonts.ready.then(() => { if (!disposed) setFontsReady(true); });
+    return () => { disposed = true; };
+  }, []);
   useLayoutEffect(() => {
     const root = document.documentElement;
     root.dataset.motion = enabled ? "on" : "off";
-    if (!catalogReady) return;
+    if (!catalogReady || (enabled && !fontsReady)) return;
     if (!enabled) {
       const navigateHash = () =>
         document
@@ -51,7 +58,8 @@ export function useScrollEffects(
     lenisRef.current = lenis;
     lenis.on("scroll", ScrollTrigger.update);
     let marqueeRate = 1,
-      marqueeDirection = 1;
+      marqueeDirection = 1,
+      previousMarqueeRate = 1;
     const marquee = document
       .querySelector(".marquee-track")
       ?.getAnimations()[0];
@@ -65,16 +73,36 @@ export function useScrollEffects(
     const tick = (time: number) => {
       lenis.raf(time * 1000);
       marqueeRate += (1 - marqueeRate) * 0.05;
-      if (marquee) marquee.playbackRate = marqueeRate * marqueeDirection;
+      if (Math.abs(marqueeRate - 1) < 0.005) marqueeRate = 1;
+      const nextRate = marqueeRate * marqueeDirection;
+      if (marquee && Math.abs(nextRate - previousMarqueeRate) > 0.001) {
+        marquee.playbackRate = nextRate;
+        previousMarqueeRate = nextRate;
+      }
     };
     gsap.ticker.add(tick);
     gsap.ticker.lagSmoothing(0);
     const splits: SplitText[] = [];
+    let disposed = false;
+    const headingSetups = new Map<Element, () => void>();
+    const headingsObserver = new IntersectionObserver((entries) => {
+      if (disposed) return;
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        headingsObserver.unobserve(entry.target);
+        ctx.add(() => headingSetups.get(entry.target)?.());
+        headingSetups.delete(entry.target);
+      });
+    }, { rootMargin: "0px 0px 100% 0px" });
+    const prepareHeading = (heading: Element, setup: () => void) => {
+      headingSetups.set(heading, setup);
+      headingsObserver.observe(heading);
+    };
     const ctx = gsap.context(() => {
       const headings = gsap.utils.toArray<HTMLElement>(
         ".section-heading h2, .expertise-intro h2",
       );
-      headings.forEach((heading) => {
+      headings.forEach((heading) => prepareHeading(heading, () => {
         splits.push(
           SplitText.create(heading, {
             type: "lines",
@@ -94,7 +122,7 @@ export function useScrollEffects(
               }),
           }),
         );
-      });
+      }));
       const generic = gsap.utils
         .toArray<HTMLElement>("[data-reveal]")
         .filter(
@@ -268,6 +296,7 @@ export function useScrollEffects(
       });
 
       const aboutTitle = document.querySelector<HTMLElement>(".about-copy h2")!;
+      prepareHeading(aboutTitle, () => {
       splits.push(
         SplitText.create(aboutTitle, {
           type: "chars,lines",
@@ -287,6 +316,7 @@ export function useScrollEffects(
             }),
         }),
       );
+      });
       const swash =
         document.querySelector<SVGPathElement>(".about-swash path")!;
       const length = swash.getTotalLength();
@@ -495,8 +525,7 @@ export function useScrollEffects(
       }
     };
     window.addEventListener("hashchange", navigateHash);
-    let disposed = false;
-    document.fonts.ready.then(() => {
+    const refreshFrame = requestAnimationFrame(() => {
       if (disposed) return;
       ScrollTrigger.refresh();
       lenis.resize();
@@ -513,29 +542,18 @@ export function useScrollEffects(
         initialAnchorHandled.current = true;
       }
     });
-    const images = [...document.images].filter((image) => !image.complete);
-    let refreshFrame = 0;
-    const refresh = () => {
-      if (refreshFrame) return;
-      refreshFrame = requestAnimationFrame(() => {
-        refreshFrame = 0;
-        if (disposed) return;
-        ScrollTrigger.refresh();
-        lenis.resize();
-      });
-    };
-    images.forEach((image) => image.addEventListener("load", refresh));
+    // Images occupy fixed aspect-ratio/fixed-height boxes; their load events
+    // do not change section geometry. Resize/font changes remain handled above.
     ScrollTrigger.sort();
-    ScrollTrigger.refresh();
-    lenis.resize();
     const cleanup = () => {
       if (disposed) return;
       disposed = true;
       cancelAnimationFrame(refreshFrame);
       counters.disconnect();
+      headingsObserver.disconnect();
+      headingSetups.clear();
       document.removeEventListener("click", anchorClick);
       window.removeEventListener("hashchange", navigateHash);
-      images.forEach((image) => image.removeEventListener("load", refresh));
       gsap.ticker.remove(tick);
       ctx.revert();
       document.querySelectorAll("[data-outgoing]").forEach((el) => el.remove());
@@ -555,17 +573,19 @@ export function useScrollEffects(
       window.removeEventListener(BEFORE_LANGUAGE_CHANGE, cleanup);
       cleanup();
     };
-  }, [enabled, sceneCount, catalogReady, language, restoreScroll]);
+  }, [enabled, sceneCount, catalogReady, fontsReady, language, restoreScroll]);
   useLayoutEffect(() => {
     if (locked) lenisRef.current?.stop();
     else lenisRef.current?.start();
     document.documentElement.classList.toggle("menu-open", locked);
+    const refreshOnUnlock = wasLocked.current && !locked;
+    wasLocked.current = locked;
     const frame = requestAnimationFrame(() => {
-      if (!locked && lenisRef.current) {
+      if (refreshOnUnlock && lenisRef.current) {
         ScrollTrigger.refresh();
         lenisRef.current.resize();
       }
     });
     return () => cancelAnimationFrame(frame);
-  }, [locked, enabled, sceneCount, catalogReady]);
+  }, [locked, enabled, sceneCount, catalogReady, fontsReady]);
 }

@@ -1,7 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { CSSProperties, PointerEvent } from "react";
 import "./App.css";
-import { useScrollEffects } from "./useScrollEffects";
 import "./scroll-effects.css";
 import { HeroPortrait } from "./HeroPortrait";
 import { useProjects } from "./projects";
@@ -22,7 +21,8 @@ const profile = {
   github: "https://github.com/ozguryurt",
   linkedin: "https://tr.linkedin.com/in/ozguryurt",
 };
-const portrait = "https://i.imgur.com/HoYXvZl.png";
+const portrait = `${import.meta.env.BASE_URL}avatar.webp`;
+const ScrollEffects = lazy(() => import("./ScrollEffects"));
 function Arrow({ diagonal = true }: { diagonal?: boolean }) {
   return (
     <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -66,12 +66,18 @@ function App() {
   );
   const menuButton = useRef<HTMLButtonElement>(null);
   const firstMenuLink = useRef<HTMLAnchorElement>(null);
-  useScrollEffects(
-    motion,
-    menuOpen || selected !== null,
-    featuredProjects.length,
-    !loading,
-  );
+  const [effectsReady, setEffectsReady] = useState(false);
+  useEffect(() => {
+    const start = () => setEffectsReady(true);
+    const idle = "requestIdleCallback" in window
+      ? window.requestIdleCallback(start, { timeout: 1000 })
+      : undefined;
+    const timer = idle === undefined ? setTimeout(start, 50) : undefined;
+    return () => {
+      if (idle !== undefined) window.cancelIdleCallback(idle);
+      clearTimeout(timer);
+    };
+  }, []);
   useEffect(() => {
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
     const updateMotion = () => setMotion(!preference.matches);
@@ -238,6 +244,8 @@ function App() {
           <div className="hero-image">
             <img
               src={portrait}
+              width="1024"
+              height="1024"
               referrerPolicy="no-referrer"
               alt="Özgür Yurt"
               fetchPriority="high"
@@ -411,7 +419,7 @@ function App() {
                           <img
                             src={p.images[0]}
                             srcSet={projectImageSet(p.images[0])}
-                            sizes="(max-width: 900px) 90vw, 55vw"
+                            sizes="(max-width: 900px) 88vw, 55vw"
                             decoding="async"
                             alt={`${p.name} — ${copy.projectImage}`}
                             loading="lazy"
@@ -454,6 +462,8 @@ function App() {
               <div className="about-image">
                 <img
                   src={portrait}
+                  width="1024"
+                  height="1024"
                   referrerPolicy="no-referrer"
                   alt={copy.portrait}
                   loading="lazy"
@@ -462,6 +472,8 @@ function App() {
               <div className="about-inset">
                 <img
                   src={portrait}
+                  width="1024"
+                  height="1024"
                   referrerPolicy="no-referrer"
                   alt=""
                   loading="lazy"
@@ -745,6 +757,16 @@ function App() {
       </footer>
       {selected && (
         <ProjectDialog project={selected} onClose={() => setSelected(null)} />
+      )}
+      {effectsReady && (
+        <Suspense fallback={null}>
+          <ScrollEffects
+            enabled={motion}
+            locked={menuOpen || selected !== null}
+            sceneCount={featuredProjects.length}
+            catalogReady={!loading}
+          />
+        </Suspense>
       )}
     </>
   );

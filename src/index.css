@@ -1,3 +1,4 @@
+@import "./fonts.css";
 @import "tailwindcss";
 .page-loading {
   min-height: 100svh;

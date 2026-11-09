@@ -26,6 +26,8 @@ npm run lint     # Kod kontrolünü çalıştırır
 - `public/projects.json`: Proje adları, bağlantıları ve görselleri.
 - `public/images/projeler/`: Yerel proje görselleri.
 
+Portre `public/avatar.webp` dosyasından, fontlar `public/fonts` klasöründen yüklenir. Font lisansları aynı klasörde bulunur. Yerel proje görsellerinin mevcut `.thumb.webp` sürümleri derleme sırasında otomatik eşleştirilir.
+
 Proje verileri aşağıdaki biçimde tutulur. Liste sırası sitedeki sırayı belirler; ilk üç proje ana sayfada gösterilir. İlk görsel kapak, diğerleri modal galerisidir. `url` boşsa bağlantı gösterilmez.
 
 ```json
@@ -54,4 +56,4 @@ python scripts/convert_images_to_webp.py
 
 ## Yayınlama
 
-`npm run build` sonrasında `dist/` klasörünü statik hosting hizmetine yükleyin. Netlify yönlendirmesi `public/_redirects` içinde hazırdır. Diğer servislerde `/tr` ve `/en` altındaki sayfa yolları `index.html` dosyasına yönlendirilmelidir.
+`npm run build` sonrasında `dist/` klasörünü statik hosting hizmetine yükleyin. Netlify yönlendirmesi `public/_redirects`, önbellek kuralları `public/_headers` içinde hazırdır. Diğer servislerde `/tr` ve `/en` altındaki sayfa yolları `index.html` dosyasına yönlendirilmelidir.

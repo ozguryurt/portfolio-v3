@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { useProjects } from "./projects";
 import type { Project } from "./projects";
-import { projectImageSet } from "./projectImages";
+import { projectImage, projectImageSet } from "./projectImages";
 import { ProjectDialog } from "./ProjectDialog";
 import "./App.css";
 import "./ProjectsPage.css";
@@ -120,7 +120,7 @@ export default function ProjectsPage() {
                 aria-label={`${project.name} — ${copy.openDetails}`}
               >
                 <img
-                  src={project.images[0]}
+                  src={projectImage(project.images[0], 640)}
                   srcSet={projectImageSet(project.images[0])}
                   sizes="(max-width: 700px) 90vw, (max-width: 1100px) 45vw, 30vw"
                   alt={`${project.name} — ${copy.projectImage}`}
