@@ -1,0 +1,42 @@
+# Apache / LiteSpeed (cPanel) rules for ozguryurt.dev.
+# Rules are limited to this domain, because subdomains whose folders sit inside
+# this one inherit the file.
+
+AddDefaultCharset utf-8
+ErrorDocument 404 /404.html
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # One address: https and no "www".
+  RewriteCond %{HTTP_HOST} ^www\.ozguryurt\.dev$ [NC]
+  RewriteRule ^(.*)$ https://ozguryurt.dev/$1 [R=301,L]
+  RewriteCond %{HTTP_HOST} ^ozguryurt\.dev$ [NC]
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+  # Not for the internal request that serves 404.html.
+  RewriteCond %{ENV:REDIRECT_STATUS} ^$
+  RewriteCond %{REQUEST_URI} !^/\.well-known/
+  RewriteRule ^(.*)$ https://ozguryurt.dev/$1 [R=301,L]
+
+  # Addresses that earlier versions accepted.
+  RewriteCond %{HTTP_HOST} ^ozguryurt\.dev$ [NC]
+  RewriteRule ^(?:tr/projects|projeler)/?$ /tr/projeler/ [R=301,L]
+  RewriteCond %{HTTP_HOST} ^ozguryurt\.dev$ [NC]
+  RewriteRule ^(?:en/projeler|projects)/?$ /en/projects/ [R=301,L]
+</IfModule>
+
+<IfModule mod_headers.c>
+  # Pages and project data are revalidated, so updates show immediately.
+  # assets/, fonts/ and images/ carry their own rules.
+  <FilesMatch "\.(?:html|json|txt|xml)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+  <FilesMatch "^(?:avatar\.webp|og-(?:tr|en)\.jpg|favicon.*|apple-touch-icon\.png)$">
+    Header set Cache-Control "public, max-age=604800"
+  </FilesMatch>
+</IfModule>
+
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css text/javascript application/javascript application/json application/ld+json application/xml text/xml text/plain image/svg+xml
+</IfModule>

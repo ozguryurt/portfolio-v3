@@ -5,7 +5,7 @@ import {
   useRef,
   useState,
 } from "react";
-import type { ReactNode } from "react";
+import type { MouseEvent as ReactMouseEvent, ReactNode } from "react";
 import {
   isLanguage,
   isSitePath,
@@ -17,6 +17,7 @@ import {
 import type { Language, SiteRoute } from "./localeRouting";
 import { translations } from "./translations";
 import { SiteContext, useSite } from "./site";
+import { applyPageMeta } from "./seo";
 type ScrollPosition = { top: number; section?: string; offset?: number };
 
 function captureScroll(): ScrollPosition {
@@ -162,14 +163,7 @@ export function SiteProvider({
   }, [restoreScroll]);
 
   const copy = translations[route.language];
-  useLayoutEffect(() => {
-    document.documentElement.lang = route.language;
-    document.title =
-      route.page === "projects" ? copy.archiveTitle : copy.metaTitle;
-    document
-      .querySelector('meta[name="description"]')
-      ?.setAttribute("content", copy.description);
-  }, [route.language, route.page, copy]);
+  useLayoutEffect(() => applyPageMeta(route), [route]);
   return (
     <SiteContext.Provider
       value={{
@@ -188,32 +182,42 @@ export function SiteProvider({
 }
 
 export function LanguageSwitcher() {
-  const { language, setLanguage, copy } = useSite();
+  const { route, language, setLanguage, copy } = useSite();
+  // Real links let crawlers find the other language; plain clicks keep the
+  // scroll position and remember the choice.
+  const choose = (event: ReactMouseEvent, next: Language) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+      return;
+    event.preventDefault();
+    setLanguage(next);
+  };
   return (
     <div
       className="language-switcher"
       role="group"
       aria-label={copy.languageLabel}
     >
-      <button
-        type="button"
+      <a
+        href={localizedPath("tr", route.page)}
+        hrefLang="tr"
         lang="tr"
         aria-label="Türkçe"
-        aria-pressed={language === "tr"}
-        onClick={() => setLanguage("tr")}
+        aria-current={language === "tr" ? "true" : undefined}
+        onClick={(event) => choose(event, "tr")}
       >
         TR
-      </button>
+      </a>
       <span aria-hidden="true">/</span>
-      <button
-        type="button"
+      <a
+        href={localizedPath("en", route.page)}
+        hrefLang="en"
         lang="en"
         aria-label="English"
-        aria-pressed={language === "en"}
-        onClick={() => setLanguage("en")}
+        aria-current={language === "en" ? "true" : undefined}
+        onClick={(event) => choose(event, "en")}
       >
         EN
-      </button>
+      </a>
     </div>
   );
 }

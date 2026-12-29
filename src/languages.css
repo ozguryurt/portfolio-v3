@@ -7,16 +7,18 @@
   letter-spacing: 0.8px;
   flex-shrink: 0;
 }
-.language-switcher button {
+.language-switcher a {
+  display: inline-flex;
+  align-items: center;
   padding: 9px 4px;
   color: #8c8c80;
   transition: color 0.2s;
   min-height: 32px;
 }
-.language-switcher button[aria-pressed="true"] {
+.language-switcher a[aria-current] {
   color: var(--gold);
 }
-.language-switcher button:hover {
+.language-switcher a:hover {
   color: #eeeae2;
 }
 .language-switcher > span {
@@ -118,7 +120,7 @@ html[lang="en"] .desktop-nav a {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .language-switcher button {
+  .language-switcher a {
     transition: none;
   }
 }

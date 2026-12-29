@@ -84,6 +84,25 @@ export function useScrollEffects(
     gsap.ticker.lagSmoothing(0);
     const splits: SplitText[] = [];
     let disposed = false;
+    // Requested before any trigger exists: this refresh then replaces the one
+    // GSAP queues for the same frame instead of measuring the page twice.
+    const refreshFrame = requestAnimationFrame(() => {
+      if (disposed) return;
+      ScrollTrigger.refresh();
+      lenis.resize();
+      if (restoreScroll()) {
+        initialAnchorHandled.current = true;
+        return;
+      }
+      const target = document.getElementById(window.location.hash.slice(1));
+      if (target && !initialAnchorHandled.current) {
+        lenis.scrollTo(target, {
+          immediate: true,
+          offset: parseFloat(getComputedStyle(root).scrollPaddingTop || "0"),
+        });
+        initialAnchorHandled.current = true;
+      }
+    });
     const headingSetups = new Map<Element, () => void>();
     const headingsObserver = new IntersectionObserver((entries) => {
       if (disposed) return;
@@ -162,6 +181,7 @@ export function useScrollEffects(
       const track = document.querySelector<HTMLElement>(".scenes-track")!;
       const scenes = gsap.utils.toArray<HTMLElement>(".scene");
       const sceneCounter = viewport.querySelector(".scenes-count b");
+      const sceneBar = viewport.querySelector<HTMLElement>(".scenes-bar i");
       const distance = () => viewport.clientWidth * (scenes.length - 1);
       let horizontal: gsap.core.Tween | undefined;
       if (scenes.length > 1) {
@@ -180,10 +200,8 @@ export function useScrollEffects(
             onToggle: (trigger) =>
               root.classList.toggle("in-scenes", trigger.isActive),
             onUpdate: (trigger) => {
-              viewport.style.setProperty(
-                "--scene-progress",
-                `${trigger.progress}`,
-              );
+              if (sceneBar)
+                sceneBar.style.transform = `scaleX(${trigger.progress})`;
               if (sceneCounter) {
                 const next = String(
                   Math.min(
@@ -525,23 +543,6 @@ export function useScrollEffects(
       }
     };
     window.addEventListener("hashchange", navigateHash);
-    const refreshFrame = requestAnimationFrame(() => {
-      if (disposed) return;
-      ScrollTrigger.refresh();
-      lenis.resize();
-      if (restoreScroll()) {
-        initialAnchorHandled.current = true;
-        return;
-      }
-      const target = document.getElementById(window.location.hash.slice(1));
-      if (target && !initialAnchorHandled.current) {
-        lenis.scrollTo(target, {
-          immediate: true,
-          offset: parseFloat(getComputedStyle(root).scrollPaddingTop || "0"),
-        });
-        initialAnchorHandled.current = true;
-      }
-    });
     // Images occupy fixed aspect-ratio/fixed-height boxes; their load events
     // do not change section geometry. Resize/font changes remain handled above.
     ScrollTrigger.sort();

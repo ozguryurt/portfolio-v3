@@ -27,7 +27,9 @@
 .scroll-progress {
   height: 2px;
   background: var(--gold);
-  width: var(--progress);
+  width: 100%;
+  transform: scaleX(0);
+  transform-origin: left;
   position: fixed;
   top: 0;
   left: 0;
@@ -266,13 +268,21 @@
   animation: rise-in 1s 0.15s both;
 }
 .live-dot {
+  position: relative;
   display: inline-block;
   flex-shrink: 0;
   width: 6px;
   height: 6px;
   border-radius: 50%;
   background: #c4a47c;
-  box-shadow: 0 0 0 5px rgba(196, 164, 124, 0.08);
+}
+/* The halo animates transform/opacity only, so it never repaints the page. */
+.live-dot:after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  background: rgba(196, 164, 124, 0.08);
   animation: dot-pulse 2.5s infinite;
 }
 .hero h1 {
@@ -981,7 +991,9 @@ h2 em {
 }
 .contact-top .live-dot {
   background: #6f775e;
-  box-shadow: 0 0 0 5px rgba(102, 115, 78, 0.1);
+}
+.contact-top .live-dot:after {
+  background: rgba(102, 115, 78, 0.1);
 }
 .contact-top .small-note {
   color: #777367;
@@ -1316,9 +1328,10 @@ h2 em {
   from { transform: translateY(35px); }
   to { transform: translateY(0); }
 }
+/* Browsers cannot run the separate "rotate" property of SVGs on the GPU. */
 @keyframes spin {
   to {
-    rotate: 360deg;
+    transform: rotate(360deg);
   }
 }
 @keyframes marquee {
@@ -1333,7 +1346,8 @@ h2 em {
 }
 @keyframes dot-pulse {
   50% {
-    box-shadow: 0 0 0 7px rgba(196, 164, 124, 0.03);
+    opacity: 0.4;
+    transform: scale(1.25);
   }
 }
 @media (min-width: 1600px) {

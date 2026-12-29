@@ -9,6 +9,8 @@ const tr = {
   archiveTitle: "Projeler — Özgür Yurt | Web, Mobil & Masaüstü",
   description:
     "Özgür Yurt — Web, mobil ve masaüstü uygulamalar geliştiren yazılım geliştirici. İhtiyaca özel uygulamalar, entegrasyonlar ve yazılım çözümleri.",
+  archiveDescription:
+    "Özgür Yurt'un web, mobil ve masaüstü projeleri: e-ticaret, turizm, kurumsal site ve mobil uygulama çalışmalarının görselleri ve canlı bağlantıları.",
   mainMenu: "Ana menü",
   mobileMenu: "Mobil menü",
   skip: "İçeriğe geç",
@@ -66,7 +68,7 @@ const tr = {
   im: "ben",
   aboutLead: ["Web, mobil ve masaüstünde", "çalışan çözümler geliştiriyorum."],
   aboutText:
-    "Yazılım geliştirmeye odaklanıyorum. İhtiyaçları analiz ediyor; web, mobil ve masaüstü platformlarında kullanılabilen uygulamalar geliştiriyorum. Önceliğim anlaşılır bir kod yapısı, güvenilir işlevler ve zamanla geliştirilebilen bir ürün ortaya çıkarmak.",
+    "Ben Özgür Yurt, Türkiye'den uzaktan çalışan bir yazılım geliştiriciyim. İhtiyaçları analiz ediyor; web, mobil ve masaüstü platformlarında kullanılabilen uygulamalar geliştiriyorum. Önceliğim anlaşılır bir kod yapısı, güvenilir işlevler ve zamanla geliştirilebilen bir ürün ortaya çıkarmak.",
   stats: ["Proje kaydı", "Uygulama alanı", "Süreç adımı"],
   values: [
     "İhtiyacı anlarım.",
@@ -170,6 +172,8 @@ const en: Translations = {
   archiveTitle: "Projects — Özgür Yurt | Web, Mobile & Desktop",
   description:
     "Özgür Yurt — Software developer building web, mobile and desktop applications. Custom applications, integrations and software solutions.",
+  archiveDescription:
+    "Web, mobile and desktop projects by Özgür Yurt: e-commerce, tourism, business and mobile app work, with screenshots and live links.",
   mainMenu: "Main navigation",
   mobileMenu: "Mobile navigation",
   skip: "Skip to content",
@@ -221,7 +225,7 @@ const en: Translations = {
   im: "I'm",
   aboutLead: ["I build working solutions", "for web, mobile and desktop."],
   aboutText:
-    "I focus on software development. I analyse requirements and build applications for web, mobile and desktop platforms. My priorities are a clear code structure, reliable functionality and a product that can grow over time.",
+    "I'm Özgür Yurt, a software developer working remotely from Türkiye. I analyse requirements and build applications for web, mobile and desktop platforms. My priorities are a clear code structure, reliable functionality and a product that can grow over time.",
   stats: ["Projects", "Platforms", "Process steps"],
   values: ["Understand the need.", "Build the solution.", "Test and improve."],
   meet: "Have an idea? Let's meet",

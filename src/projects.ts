@@ -57,15 +57,38 @@ export function parseProjects(data: unknown): Project[] {
   });
 }
 
+function normalizeImage(image: string) {
+  const local = "https://local.invalid";
+  const url = new URL(image, local + import.meta.env.BASE_URL);
+  return url.origin === local ? url.pathname + url.search : url.href;
+}
+
+function readCatalog(data: unknown): Project[] {
+  return parseProjects(data).map((project) => ({
+    ...project,
+    images: project.images.map(normalizeImage),
+  }));
+}
+
+// Newest list known in this visit. Prerendered pages embed the build-time list.
+let catalog: Project[] | null = null;
+export function seedProjects(data: unknown) {
+  catalog = readCatalog(data);
+  return catalog;
+}
+
+// The embedded list is shown at once and then checked against projects.json,
+// so an updated projects.json still appears without a new build.
 export function useProjects() {
-  const [projects, setProjects] = useState<Project[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [projects, setProjects] = useState<Project[]>(() => catalog ?? []);
+  const [loading, setLoading] = useState(() => catalog === null);
+  const [checked, setChecked] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [request, setRequest] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
     fetch(`${import.meta.env.BASE_URL}projects.json`, {
-      cache: "no-store",
+      cache: "no-cache",
       signal: controller.signal,
     })
       .then((response) => {
@@ -73,28 +96,24 @@ export function useProjects() {
           throw new Error(`Proje dosyası okunamadı (${response.status}).`);
         return response.json() as Promise<unknown>;
       })
-      .then(parseProjects)
+      .then(readCatalog)
       .then((data) => {
-        if (!controller.signal.aborted) {
-          const imageBase = new URL(
-            import.meta.env.BASE_URL,
-            window.location.origin,
-          );
-          setProjects(
-            data.map((project) => ({
-              ...project,
-              images: project.images.map((image) => new URL(image, imageBase).href),
-            })),
-          );
-          setLoading(false);
+        if (controller.signal.aborted) return;
+        if (JSON.stringify(data) !== JSON.stringify(catalog)) {
+          catalog = data;
+          setProjects(data);
         }
+        setLoading(false);
+        setChecked(true);
       })
       .catch((cause: unknown) => {
         if (controller.signal.aborted) return;
-        setError(
-          cause instanceof Error ? cause.message : "Projeler yüklenemedi.",
-        );
+        if (!catalog)
+          setError(
+            cause instanceof Error ? cause.message : "Projeler yüklenemedi.",
+          );
         setLoading(false);
+        setChecked(true);
       });
     return () => controller.abort();
   }, [request]);
@@ -103,5 +122,5 @@ export function useProjects() {
     setError(null);
     setRequest((value) => value + 1);
   };
-  return { projects, loading, error, reload };
+  return { projects, loading, checked, error, reload };
 }

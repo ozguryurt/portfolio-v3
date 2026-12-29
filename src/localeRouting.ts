@@ -26,7 +26,9 @@ export function resolveRoute(
 }
 
 export function localizedPath(language: Language, page: Page): string {
-  return `/${language}${page === "projects" ? (language === "tr" ? "/projeler" : "/projects") : ""}`;
+  // Trailing slashes match the prerendered <path>/index.html files, so static
+  // hosts answer directly instead of redirecting.
+  return `/${language}/${page === "projects" ? (language === "tr" ? "projeler/" : "projects/") : ""}`;
 }
 
 export function isSitePath(pathname: string) {

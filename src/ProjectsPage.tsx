@@ -6,18 +6,19 @@ import { ProjectDialog } from "./ProjectDialog";
 import "./App.css";
 import "./ProjectsPage.css";
 import { LanguageSwitcher } from "./SiteContext";
-import { useSite } from "./site";
+import { useCurrentYear, useSite } from "./site";
+import { profile } from "./profile";
 
 const PAGE_SIZE = 9;
-const year = new Date().getFullYear();
 
 export default function ProjectsPage() {
   const { copy, language, homePath, projectsPath, restoreScroll } = useSite();
+  const year = useCurrentYear();
   const { projects, loading, error, reload } = useProjects();
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [selected, setSelected] = useState<Project | null>(null);
   const grid = useRef<HTMLDivElement>(null);
-  const visibleProjects = projects.slice(0, visibleCount);
+  const shownCount = Math.min(visibleCount, projects.length);
   const hasMore = visibleCount < projects.length;
   useLayoutEffect(() => {
     if (loading) return;
@@ -30,7 +31,7 @@ export default function ProjectsPage() {
     };
   }, [language, loading, restoreScroll]);
   const showMore = () => {
-    const nextIndex = visibleProjects.length;
+    const nextIndex = shownCount;
     setVisibleCount((count) => count + PAGE_SIZE);
     requestAnimationFrame(() => {
       grid.current
@@ -112,8 +113,13 @@ export default function ProjectsPage() {
           </div>
         )}
         <div className="archive-grid" ref={grid} aria-busy={loading}>
-          {visibleProjects.map((project, index) => (
-            <article className="archive-card" key={`${project.name}-${index}`}>
+          {/* Every project stays in the markup so crawlers can read the list. */}
+          {projects.map((project, index) => (
+            <article
+              className="archive-card"
+              key={`${project.name}-${index}`}
+              hidden={index >= visibleCount}
+            >
               <button
                 className="archive-cover"
                 onClick={() => setSelected(project)}
@@ -164,7 +170,7 @@ export default function ProjectsPage() {
         )}
         <div className="archive-pagination" hidden={loading || error !== null}>
           <span role="status" aria-live="polite">
-            {visibleProjects.length} / {projects.length} {copy.shown}
+            {shownCount} / {projects.length} {copy.shown}
           </span>
           {hasMore && (
             <button className="button" onClick={showMore}>
@@ -188,7 +194,7 @@ export default function ProjectsPage() {
           © {year} · {copy.developer}
         </span>
         <a
-          href="https://github.com/ozguryurt"
+          href={profile.github}
           target="_blank"
           rel="noopener noreferrer"
         >

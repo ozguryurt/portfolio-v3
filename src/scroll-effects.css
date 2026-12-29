@@ -309,7 +309,7 @@ html.has-scroll-motion {
   height: 100%;
   background: #fff;
   transform-origin: left;
-  transform: scaleX(var(--scene-progress, 0));
+  transform: scaleX(0);
 }
 .about-copy {
   position: relative;

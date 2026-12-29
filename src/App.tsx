@@ -10,17 +10,9 @@ import { ProjectDialog } from "./ProjectDialog";
 import "./ContactLinks.css";
 import "./ProjectsPage.css";
 import { LanguageSwitcher } from "./SiteContext";
-import { useSite } from "./site";
+import { useCurrentYear, useSite } from "./site";
+import { profile } from "./profile";
 
-// Contact details. Project entries below are illustrative concepts.
-const currentYear = new Date().getFullYear();
-const profile = {
-  name: "Özgür",
-  surname: "Yurt",
-  email: "ozgurryurtt@gmail.com",
-  github: "https://github.com/ozguryurt",
-  linkedin: "https://tr.linkedin.com/in/ozguryurt",
-};
 const portrait = `${import.meta.env.BASE_URL}avatar.webp`;
 const ScrollEffects = lazy(() => import("./ScrollEffects"));
 function Arrow({ diagonal = true }: { diagonal?: boolean }) {
@@ -55,14 +47,17 @@ function App() {
   const { copy, projectsPath, language } = useSite();
   const nav = copy.navigation;
   const services = copy.services;
-  const { projects, loading, error, reload } = useProjects();
+  const currentYear = useCurrentYear();
+  const { projects, loading, checked, error, reload } = useProjects();
   const featuredProjects = projects.slice(0, 3);
   const [menuOpen, setMenuOpen] = useState(false);
   const [active, setActive] = useState("anasayfa");
   const [service, setService] = useState<number | null>(0);
   const [selected, setSelected] = useState<Project | null>(null);
   const [motion, setMotion] = useState(
-    () => !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    () =>
+      import.meta.env.SSR ||
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
   const menuButton = useRef<HTMLButtonElement>(null);
   const firstMenuLink = useRef<HTMLAnchorElement>(null);
@@ -96,20 +91,21 @@ function App() {
       .querySelectorAll("main > section[id]")
       .forEach((el) => sections.observe(el));
     let frame = 0;
-    let previousScroll = window.scrollY;
+    let previousScroll: number | undefined;
+    // Written straight to the bar: a variable on <html> would restyle the page.
+    const progress = document.querySelector<HTMLElement>(".scroll-progress");
     const update = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         const max = document.documentElement.scrollHeight - innerHeight;
-        document.documentElement.style.setProperty(
-          "--progress",
-          `${max > 0 ? (scrollY / max) * 100 : 0}%`,
-        );
+        if (progress)
+          progress.style.transform = `scaleX(${max > 0 ? scrollY / max : 0})`;
         const header = document.querySelector(".site-header");
         header?.classList.toggle("is-scrolled", scrollY > 40);
         header?.classList.toggle(
           "is-hidden",
-          scrollY > previousScroll &&
+          previousScroll !== undefined &&
+            scrollY > previousScroll &&
             scrollY > 500 &&
             !document.documentElement.classList.contains("menu-open"),
         );
@@ -764,7 +760,7 @@ function App() {
             enabled={motion}
             locked={menuOpen || selected !== null}
             sceneCount={featuredProjects.length}
-            catalogReady={!loading}
+            catalogReady={checked}
           />
         </Suspense>
       )}

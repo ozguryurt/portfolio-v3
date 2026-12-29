@@ -35,7 +35,12 @@ const variants = Object.fromEntries(files.filter(file => file.endsWith('.thumb.w
   }))
 
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ isSsrBuild }) => ({
   plugins: [react(), tailwindcss()],
-  define: { __LOCAL_IMAGE_VARIANTS__: JSON.stringify(variants) },
-})
+  define: {
+    __LOCAL_IMAGE_VARIANTS__: JSON.stringify(variants),
+    __BUILD_YEAR__: new Date().getFullYear(),
+  },
+  // scripts/prerender.mjs reads the manifest to link each page's own files.
+  build: isSsrBuild ? { copyPublicDir: false } : { manifest: true },
+}))

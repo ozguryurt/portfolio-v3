@@ -1,0 +1,4 @@
+# Rename a font file when its content changes.
+<IfModule mod_headers.c>
+  Header set Cache-Control "public, max-age=31536000, immutable"
+</IfModule>
